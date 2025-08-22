@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mdcms.project.articles.mapper.ArticleDocumentMapper">
+    <!--
+        文章文档Mapper
+        @author Davis Yao
+    -->
+
+    <resultMap id="ArticleDocumentResultMap" type="com.mdcms.project.articles.domain.ArticleDocument">
+        <id property="id" column="id" />
+        <result property="parentId" column="parent_id" />
+        <result property="title" column="title" />
+        <result property="parentTitle" column="parent_title" />
+        <result property="sort" column="sort" />
+        <result property="collapsed" column="collapsed" />
+        <result property="status" column="status" />
+        <result property="createBy" column="create_by" />
+        <result property="createByName" column="createByName" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by"/>
+        <result property="updateByName" column="updateByName" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <sql id="selectArticleDocumentVo">
+        SELECT 
+            d.id,
+            d.title,
+            d.parent_id,
+            d.sort,
+            d.collapsed AS collapsed,
+            d.status,
+            d.create_by,
+            d.create_time,
+            d.update_by,
+            d.update_time,
+            p.title AS parent_title,
+            u.nick_name AS createByName,
+            uu.nick_name AS updateByName
+        FROM article_document d
+        LEFT JOIN article_document p ON d.parent_id = p.id
+        LEFT JOIN sys_user u ON d.create_by = u.user_id
+        LEFT JOIN sys_user uu ON d.update_by = uu.user_id
+    </sql>
+
+    <!-- 查询文档详情 -->
+    <select id="selectDocumentById" resultMap="ArticleDocumentResultMap">
+        <include refid="selectArticleDocumentVo" />
+        WHERE d.id = #{id} AND (d.status = '0' OR d.status IS NULL)
+    </select>
+
+    <!-- 查询文档列表 -->
+    <select id="selectDocumentList" parameterType="com.mdcms.project.articles.domain.ArticleDocument" resultMap="ArticleDocumentResultMap">
+        <include refid="selectArticleDocumentVo" />
+        <where>
+            (d.status = '0' OR d.status IS NULL)
+            <if test="title != null and title != ''">AND d.title LIKE CONCAT('%', #{title}, '%')</if>
+            <if test="createBy != null and createBy != ''">AND d.create_by = #{createBy}</if>
+            <if test="params != null and params.dataScope != null and params.dataScope != ''">AND ${params.dataScope}</if>
+        </where>
+        ORDER BY d.update_time DESC
+    </select>
+
+    <!-- 新增文档 -->
+    <insert id="insertDocument" parameterType="com.mdcms.project.articles.domain.ArticleDocument" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO article_document
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null and id != ''">id,</if>
+            <if test="parentId != null">parent_id,</if>
+            <if test="title != null and title != ''">title,</if>
+            <if test="sort != null">sort,</if>
+            <if test="collapsed != null">collapsed,</if>
+            <if test="status != null and status != ''">status,</if>
+            <if test="createBy != null and createBy != ''">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null and updateBy != ''">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            <if test="id != null and id != ''">#{id},</if>
+            <if test="parentId != null">#{parentId},</if>
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="sort != null">#{sort},</if>
+            <if test="collapsed != null">#{collapsed},</if>
+            <if test="status != null and status != ''">#{status},</if>
+            <if test="createBy != null and createBy != ''">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null and updateBy != ''">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <!-- 修改文档 -->
+    <update id="updateDocument" parameterType="com.mdcms.project.articles.domain.ArticleDocument">
+        UPDATE article_document
+        <set>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="sort != null">sort = #{sort},</if>
+            <if test="collapsed != null">collapsed = #{collapsed},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="updateBy != null and updateBy != ''">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除文档 -->
+    <update id="deleteDocumentById" parameterType="string">
+        UPDATE article_document SET status = '1' WHERE id = #{id}
+    </update>
+
+    <!-- 查询本周新增文档数 -->
+    <select id="selectWeeklyDocumentCount" parameterType="map" resultType="int">
+        SELECT COUNT(*) FROM article_document d
+        LEFT JOIN sys_user u ON d.create_by = u.user_id
+        <where>
+            d.create_time >= #{weekStartDate} AND (d.status = '0' OR d.status IS NULL)
+            <if test="document != null and document.params != null and document.params.dataScope != null and document.params.dataScope != ''">AND ${document.params.dataScope}</if>
+        </where>
+    </select>
+</mapper>

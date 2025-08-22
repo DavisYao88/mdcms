@@ -1,0 +1,149 @@
+x-env-file: &env_file
+  - .env
+
+services:
+  mysql:
+    image: mysql:8.4.5
+    container_name: mdcms-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mdcms}
+      MYSQL_USER: ${MYSQL_USER:-mdcms}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-mdcms123}
+
+    env_file: *env_file
+    ports:
+      - '3306:3306'
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+      - ./sql:/docker-entrypoint-initdb.d
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'mysqladmin',
+          'ping',
+          '-h',
+          'localhost',
+          '-u$${MYSQL_USER}',
+          '-p$${MYSQL_PASSWORD}',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - mdcmsnetwork
+
+  redis:
+    image: redis:6-alpine
+    container_name: mdcms-redis
+    user: root
+    privileged: true
+
+    env_file: *env_file
+    environment:
+      - REDIS_AOF_ENABLED=${REDIS_AOF_ENABLED:-no}
+      - REDIS_IO_THREADS=${REDIS_IO_THREADS:-4}
+      - ALLOW_EMPTY_PASSWORD=${ALLOW_EMPTY_PASSWORD:-yes}
+      - REDIS_HOST=${REDIS_HOST:-localhost}
+      - REDIS_PORT=${REDIS_PORT:-6379}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-mdcms}
+    ports:
+      - '6379:6379'
+    volumes:
+      - ./data/bitnami/redis:/bitnami/redis/data:rw,Z
+    command: redis-server --appendonly no
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 10s
+    networks:
+      - mdcmsnetwork
+
+  mdcmsserver:
+    build:
+      context: ../server
+      dockerfile: Dockerfile
+    image: mdcms-server
+    container_name: mdcms-server
+    pull_policy: never
+
+    env_file: *env_file
+    networks:
+      - mdcmsnetwork
+    ports:
+      - '9200:9200'
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./server/logs:/app/logs
+    healthcheck:
+      test: ['CMD', 'wget', '--spider', 'http://mdcms-server:9200/api/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  mdcmsadmin:
+    build:
+      context: ../admin
+      dockerfile: Dockerfile
+      args:
+        - VITE_APP_MD_PROJECT_URL=${VITE_APP_MD_PROJECT_URL:-http://xxx.com}
+    image: mdcms-admin
+    container_name: mdcms-admin
+    pull_policy: never
+    volumes:
+      - ./admin/logs:/app/logs
+    env_file: *env_file
+    networks:
+      - mdcmsnetwork
+    ports:
+      - '9202:80'
+    depends_on:
+      mdcmsserver:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:80']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+
+  mdcmsmd:
+    build:
+      context: ../md
+      dockerfile: Dockerfile
+    image: mdcms-md
+    container_name: mdcms-md
+    pull_policy: never
+    volumes:
+      - ./md/logs:/app/logs
+    env_file: *env_file
+    networks:
+      - mdcmsnetwork
+    ports:
+      - '9201:80'
+    depends_on:
+      mdcmsserver:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:80']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  mdcmsnetwork:
+    driver: bridge

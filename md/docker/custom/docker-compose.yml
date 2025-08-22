@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  web:
+    container_name: md-site
+    image: md-site:latest
+    build: .
+    ports:
+      - "5100:80"
+    restart: always
+    environment:
+      - TZ=Asia/Shanghai  # 在这里设置时区  

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mdcms.project.articles.mapper.ArticleEditorConfigMapper">
+    <!--
+        文章编辑器配置Mapper
+        @author Davis Yao
+    -->
+
+    <resultMap id="ArticleEditorConfigResultMap" type="com.mdcms.project.articles.domain.ArticleEditorConfig">
+        <id property="id" column="id" />
+        <result property="content" column="content" />
+        <result property="createBy" column="create_by" />
+        <result property="createTime" column="create_time" />
+        <result property="updateBy" column="update_by" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <!-- 查询配置 -->
+    <select id="selectConfigById" resultMap="ArticleEditorConfigResultMap">
+        SELECT * FROM article_editor_config WHERE id = #{id}
+    </select>
+
+    <!-- 新增配置 -->
+    <insert id="insertConfig" parameterType="com.mdcms.project.articles.domain.ArticleEditorConfig" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO article_editor_config (content, create_by, create_time, update_by, update_time)
+        VALUES (#{content}, #{createBy}, #{createTime}, #{updateBy}, #{updateTime})
+    </insert>
+
+    <!-- 更新配置 -->
+    <update id="updateConfig" parameterType="com.mdcms.project.articles.domain.ArticleEditorConfig">
+        UPDATE article_editor_config
+        <set>
+            content = #{content},
+            update_by = #{updateBy},
+            update_time = #{updateTime}
+        </set>
+        WHERE id = #{id}
+    </update>
+    
+    <!-- 删除配置 -->
+    <delete id="deleteConfigById" parameterType="string">
+        DELETE FROM article_editor_config WHERE id = #{id}
+    </delete>
+</mapper>
