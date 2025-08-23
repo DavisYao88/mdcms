@@ -117,7 +117,7 @@
             SELECT id FROM (
                 SELECT id FROM article_document_history 
                 WHERE document_id = #{documentId}
-                ORDER BY update_time ASC 
+                ORDER BY create_time ASC
                 LIMIT #{deleteCount}
             ) AS tmp
         )

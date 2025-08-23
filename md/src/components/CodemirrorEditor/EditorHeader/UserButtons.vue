@@ -271,25 +271,27 @@ function confirmHandlePullContent() {
       console.log(`排序后的文档:`, sortedDocuments)
       console.log(`展平后的一级文档:`, flattenedDocuments)
       const defaultContent = flattenedDocuments.find((doc: PostListItem) => !doc.collapsed)
-      const __editor_content = useStorage(`__editor_content`, ``)
-      __editor_content.value = defaultContent?.content || flattenedDocuments[0]?.content || ``
-      // 这里可以处理排序后的文档
-      const contents = useStorage<PostListItem[]>(`MD__posts`, [])
-      contents.value = flattenedDocuments.map((doc) => {
-        return {
-          ...doc,
-          createDatetime: dayjs(doc.createTime).toDate(),
-          updateDatetime: dayjs(doc.updateTime).toDate(),
-          history: doc.history.map((history) => {
-            return {
-              ...history,
-              datetime: dayjs(history.createTime).toDate(),
-            }
-          }),
-        }
-      })
-      // 直接刷新页面
-      window.location.reload()
+      if (defaultContent) {
+        const __editor_content = useStorage(`__editor_content`, ``)
+        __editor_content.value = defaultContent?.content || flattenedDocuments[0]?.content || ``
+        // 这里可以处理排序后的文档
+        const contents = useStorage<PostListItem[]>(`MD__posts`, [])
+        contents.value = flattenedDocuments.map((doc) => {
+          return {
+            ...doc,
+            createDatetime: dayjs(doc.createTime).format(`YYYY-MM-DD HH:mm:ss`),
+            updateDatetime: dayjs(doc.updateTime).format(`YYYY-MM-DD HH:mm:ss`),
+            history: doc.history.map((history) => {
+              return {
+                ...history,
+                datetime: dayjs(history.createTime).format(`YYYY-MM-DD HH:mm:ss`),
+              }
+            }),
+          }
+        })
+        // 直接刷新页面
+        window.location.reload()
+      }
     }
     else {
       toast.error(`获取文档失败: ${res.msg}`)

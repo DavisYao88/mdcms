@@ -13,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -44,7 +45,9 @@ public class ArticleEditorConfigController extends BaseController {
     public AjaxResult addOrUpdate(@Validated @RequestBody ArticleEditorConfig editorConfig) {
         String createBy = getUserId().toString();
         editorConfig.setCreateBy(createBy);
+        editorConfig.setCreateTime(editorConfig.getCreateTime() == null ? new Date() : editorConfig.getCreateTime());
         editorConfig.setUpdateBy(createBy);
+        editorConfig.setUpdateTime(new Date());
 
         long savedConfigId = articleEditorConfigService.saveEditorConfig(editorConfig);
         return AjaxResult.success(savedConfigId);

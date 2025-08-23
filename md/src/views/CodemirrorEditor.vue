@@ -274,7 +274,7 @@ function initEditor() {
   const editorDom = document.querySelector<HTMLTextAreaElement>(`#editor`)!
 
   if (!editorDom.value) {
-    editorDom.value = store.posts[store.currentPostIndex].content
+    editorDom.value = store.posts[store.currentPostIndex]?.content || ``
   }
 
   nextTick(() => {
